@@ -1,0 +1,30 @@
+name: Crear APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          A=app/src/main/assets
+          B=https://cdn.jsdelivr.net/npm/three@0.147.0
+          curl -fL --retry 5 $B/build/three.min.js -o $A/three.min.js
+          curl -fL --retry 5 $B/examples/js/loaders/GLTFLoader.js -o $A/GLTFLoader.js
+          curl -fL --retry 5 $B/examples/js/utils/SkeletonUtils.js -o $A/SkeletonUtils.js
+          for r in Adventures Skeletons; do git clone --depth 1 https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-$r-1.0 /tmp/$r || echo "aviso: no se pudo bajar $r"; done
+          for n in Knight Skeleton_Minion Skeleton_Warrior; do cp "$(find /tmp -name $n.glb | head -1)" $A/ || echo "::warning::Falta el modelo $n"; done
+          for r in KayKit-Dungeon-Remastered-1.0 KayKit-Prototype-Bits-1.0 KayKit-Forest-Nature-Pack-1.0 KayKit-Resource-Bits-1.0; do
+            git clone --depth 1 https://github.com/KayKit-Game-Assets/$r /tmp/$r || echo "::warning::No se pudo bajar $r"
+            d=$(find /tmp/$r -name '*.gl*' -printf '%h\n' 2>/dev/null | head -1)
+            if [ -n "$d" ]; then mkdir -p $A/d/$r; cp -r "$d"/. $A/d/$r/; fi
+          done
+          cp "$(find /tmp -name Skeleton_Mage.glb | head -1)" $A/ || echo "::warning::Falta Skeleton_Mage"
+          (cd $A; python3 -c "import glob,json;print('window.LIST='+json.dumps(sorted(glob.glob('d/**/*.gl*',recursive=True))))" > list.js)
+          if curl -fL --retry 3 "https://ambientcg.com/get?file=Lava004_1K-JPG.zip" -o /tmp/lava.zip && unzip -p /tmp/lava.zip '*Color.jpg' > $A/lava.jpg; then echo 'window.LAVA=1' >> $A/list.js; else echo "::warning::No se pudo bajar la textura de lava"; fi
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: juego-apk, path: app/build/outputs/apk/debug/app-debug.apk }
