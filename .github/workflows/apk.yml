@@ -18,7 +18,7 @@ jobs:
             git clone --depth 1 "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-$r-1.0" "/tmp/$r" || echo "::warning::No se pudo bajar KayKit-Character-Pack-$r-1.0"
           done
           for n in Knight Skeleton_Minion Skeleton_Warrior Skeleton_Mage; do
-            model=$(find /tmp -name "$n.glb" -print -quit)
+            model=$(find /tmp/Adventures /tmp/Skeletons -name "$n.glb" -print -quit 2>/dev/null || true)
             if [ -n "$model" ]; then cp "$model" "$A/"; else echo "::warning::Falta el modelo $n"; fi
           done
           for r in KayKit-Dungeon-Remastered-1.0 KayKit-Prototype-Bits-1.0 KayKit-Halloween-Bits-1.0 KayKit-City-Builder-Bits-1.0; do
