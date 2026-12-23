@@ -5,22 +5,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
+      - name: Download game assets
+        run: |
+          set -euo pipefail
           A=app/src/main/assets
           B=https://cdn.jsdelivr.net/npm/three@0.147.0
-          curl -fL --retry 5 $B/build/three.min.js -o $A/three.min.js
-          curl -fL --retry 5 $B/examples/js/loaders/GLTFLoader.js -o $A/GLTFLoader.js
-          curl -fL --retry 5 $B/examples/js/utils/SkeletonUtils.js -o $A/SkeletonUtils.js
-          for r in Adventures Skeletons; do git clone --depth 1 https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-$r-1.0 /tmp/$r || echo "aviso: no se pudo bajar $r"; done
-          for n in Knight Skeleton_Minion Skeleton_Warrior; do cp "$(find /tmp -name $n.glb | head -1)" $A/ || echo "::warning::Falta el modelo $n"; done
-          for r in KayKit-Dungeon-Remastered-1.0 KayKit-Prototype-Bits-1.0 KayKit-Forest-Nature-Pack-1.0 KayKit-Resource-Bits-1.0; do
-            git clone --depth 1 https://github.com/KayKit-Game-Assets/$r /tmp/$r || echo "::warning::No se pudo bajar $r"
-            d=$(find /tmp/$r -name '*.gl*' -printf '%h\n' 2>/dev/null | head -1)
-            if [ -n "$d" ]; then mkdir -p $A/d/$r; cp -r "$d"/. $A/d/$r/; fi
+          mkdir -p "$A"
+          curl -fsSL --retry 5 --retry-all-errors "$B/build/three.min.js" -o "$A/three.min.js"
+          curl -fsSL --retry 5 --retry-all-errors "$B/examples/js/loaders/GLTFLoader.js" -o "$A/GLTFLoader.js"
+          curl -fsSL --retry 5 --retry-all-errors "$B/examples/js/utils/SkeletonUtils.js" -o "$A/SkeletonUtils.js"
+          for r in Adventures Skeletons; do
+            git clone --depth 1 "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-$r-1.0" "/tmp/$r" || echo "::warning::No se pudo bajar KayKit-Character-Pack-$r-1.0"
           done
-          cp "$(find /tmp -name Skeleton_Mage.glb | head -1)" $A/ || echo "::warning::Falta Skeleton_Mage"
-          (cd $A; python3 -c "import glob,json;print('window.LIST='+json.dumps(sorted(glob.glob('d/**/*.gl*',recursive=True))))" > list.js)
-          if curl -fL --retry 3 "https://ambientcg.com/get?file=Lava004_1K-JPG.zip" -o /tmp/lava.zip && unzip -p /tmp/lava.zip '*Color.jpg' > $A/lava.jpg; then echo 'window.LAVA=1' >> $A/list.js; else echo "::warning::No se pudo bajar la textura de lava"; fi
+          for n in Knight Skeleton_Minion Skeleton_Warrior Skeleton_Mage; do
+            model=$(find /tmp -name "$n.glb" -print -quit)
+            if [ -n "$model" ]; then cp "$model" "$A/"; else echo "::warning::Falta el modelo $n"; fi
+          done
+          for r in KayKit-Dungeon-Remastered-1.0 KayKit-Prototype-Bits-1.0 KayKit-Halloween-Bits-1.0 KayKit-City-Builder-Bits-1.0; do
+            repo="/tmp/$r"
+            if git clone --depth 1 "https://github.com/KayKit-Game-Assets/$r" "$repo"; then
+              d=$(find "$repo" -name '*.gl*' -printf '%h\n' 2>/dev/null | head -1)
+              if [ -n "$d" ]; then mkdir -p "$A/d/$r"; cp -r "$d"/. "$A/d/$r/"; fi
+            else
+              echo "::warning::No se pudo bajar $r"
+            fi
+          done
+          (cd "$A"; python3 -c "import glob,json;print('window.LIST='+json.dumps(sorted(glob.glob('d/**/*.gl*',recursive=True))))" > list.js)
+          if curl -fsSL --retry 3 --retry-all-errors "https://ambientcg.com/get?file=Lava004_1K-JPG.zip" -o /tmp/lava.zip \
+            && unzip -p /tmp/lava.zip '*Color.jpg' > "$A/lava.jpg" \
+            && [ -s "$A/lava.jpg" ]; then
+            echo 'window.LAVA=1' >> "$A/list.js"
+          else
+            rm -f "$A/lava.jpg"
+            echo "::warning::No se pudo bajar la textura de lava"
+          fi
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4

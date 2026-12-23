@@ -1,6 +1,6 @@
 // Modelos CC0, mapas abiertos y mecánicas nuevas
 const pick=re=>LIST.find(p=>re.test(p.split('/').pop()));
-const WANT={floor:/^floor_tile_large\.gl/i,arch:/^(wall_arched|wall_doorway)[^/]*\.gl/i,spike:/spike/i,gem:/^(gem|crystal)[^/]*\.gl/i,crate:/^(box_large|crate|box_A)[^/]*\.gl/i,key:/^key[^/]*\.gl/i,coin:/^coin[^/]*\.gl/i,pillar:/^(pillar|column)[^/]*\.gl/i,torch:/^torch_lit[^/]*\.gl/i,barrel:/^barrel[^/]*\.gl/i,chest:/^chest[^/]*\.gl/i,tree:/^Tree[^/]*\.gl/i,rock:/^Rock[^/]*\.gl/i,banner:/^banner[^/]*\.gl/i};
+const WANT={floor:/^floor_tile_large\.gl/i,arch:/^(wall_arched|wall_doorway)[^/]*\.gl/i,spike:/spike/i,gem:/^(gem|crystal)[^/]*\.gl/i,crate:/^(box_large|crate|box_A)[^/]*\.gl/i,key:/^key[^/]*\.gl/i,coin:/^coin[^/]*\.gl/i,pillar:/^(pillar|column)[^/]*\.gl/i,torch:/^torch_lit[^/]*\.gl/i,barrel:/^barrel[^/]*\.gl/i,chest:/^chest[^/]*\.gl/i,tree:/^tree[^/]*\.gl/i,rock:/^rock[^/]*\.gl/i,banner:/^banner[^/]*\.gl/i};
 const load=(n,url)=>new Promise(ok=>new T.GLTFLoader().load(url,m=>{MD[n]=m;ok()},undefined,ok));
 const ready=Promise.all([...Object.entries(WANT).map(([n,re])=>pick(re)&&load(n,pick(re))),load('Skeleton_Mage','Skeleton_Mage.glb')]);
 function prop(n,size,x,y,z,par){if(!MD[n])return null;const o=MD[n].scene.clone(true),g=new T.Group(),bb=new T.Box3().setFromObject(o),v=bb.getSize(new T.Vector3()),k=size/Math.max(v.x,v.y,v.z);

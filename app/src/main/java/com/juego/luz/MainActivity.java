@@ -16,7 +16,14 @@ public class MainActivity extends Activity {
       public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
         if (!"app.local".equals(r.getUrl().getHost())) return null;
         String p = r.getUrl().getPath().substring(1);
-        String mime = p.endsWith(".js") ? "text/javascript" : p.endsWith(".html") ? "text/html" : "model/gltf-binary";
+        String mime;
+        if (p.endsWith(".js")) mime = "text/javascript";
+        else if (p.endsWith(".html")) mime = "text/html";
+        else if (p.endsWith(".jpg") || p.endsWith(".jpeg")) mime = "image/jpeg";
+        else if (p.endsWith(".png")) mime = "image/png";
+        else if (p.endsWith(".gltf")) mime = "model/gltf+json";
+        else if (p.endsWith(".bin")) mime = "application/octet-stream";
+        else mime = "model/gltf-binary";
         try { return new WebResourceResponse(mime, null, getAssets().open(p)); }
         catch (java.io.IOException e) { return null; }
       }
